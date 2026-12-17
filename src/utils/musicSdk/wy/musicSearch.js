@@ -47,16 +47,24 @@ export default {
   allPage: 1,
 
   musicSearch(str, page, limit) {
-    const searchRequest = eapiRequest('/api/search/song/list/page', {
-      keyword: str,
-      needCorrect: '1',
-      channel: 'typing',
-      offset: limit * (page - 1),
-      scene: 'normal',
-      total: page == 1,
+    const searchRequest = eapiRequest('/api/cloudsearch/pc', {
+      s: str,
+      type: 1,
       limit,
+      offset: limit * (page - 1),
+      total: page == 1,
     })
-    return searchRequest.promise.then(({ body }) => body)
+    return searchRequest.promise.then(({ body }) => {
+      if (!body || body.code !== 200) return body
+      const songs = body.result?.songs || []
+      return {
+        code: 200,
+        data: {
+          totalCount: body.result?.songCount || songs.length,
+          resources: songs.map((item) => ({ baseInfo: { simpleSongData: item } })),
+        },
+      }
+    })
   },
 
   async searchBySerpApi(str) {
